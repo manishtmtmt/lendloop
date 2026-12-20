@@ -15,7 +15,7 @@ Status: [x] done, [ ] to do
 - [x] **Step 7: Clerk sign-in.** Sign-in and sign-out, and Convex can verify
   who is signed in.
   Check: a signed-out visitor cannot open the dashboard.
-- [ ] **Step 8: Users and roles.** Save each user in Convex with the role
+- [x] **Step 8: Users and roles.** Save each user in Convex with the role
   "user", and write the shared "must be signed in" and "must be admin" checks.
   Check: a normal user calling an admin function gets an error.
 
