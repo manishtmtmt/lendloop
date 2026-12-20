@@ -9,7 +9,7 @@ Status: [x] done, [ ] to do
 - [x] **Step 3: Next.js project.** App Router, TypeScript, Tailwind, ESLint.
 - [x] **Step 4: CLAUDE.md.** Stack, data model, roles, rules.
 - [x] **Step 5: This plan.**
-- [ ] **Step 6: Convex and schema.** Connect Convex, define the four tables
+- [x] **Step 6: Convex and schema.** Connect Convex, define the four tables
   and their indexes.
   Check: the tables show up in the Convex dashboard.
 - [ ] **Step 7: Clerk sign-in.** Sign-in and sign-out, and Convex can verify
