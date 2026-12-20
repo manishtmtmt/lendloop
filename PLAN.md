@@ -12,7 +12,7 @@ Status: [x] done, [ ] to do
 - [x] **Step 6: Convex and schema.** Connect Convex, define the four tables
   and their indexes.
   Check: the tables show up in the Convex dashboard.
-- [ ] **Step 7: Clerk sign-in.** Sign-in and sign-out, and Convex can verify
+- [x] **Step 7: Clerk sign-in.** Sign-in and sign-out, and Convex can verify
   who is signed in.
   Check: a signed-out visitor cannot open the dashboard.
 - [ ] **Step 8: Users and roles.** Save each user in Convex with the role
