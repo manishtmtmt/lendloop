@@ -41,21 +41,35 @@ Status: [x] done, [ ] to do
   Check: a bad signature is rejected, and a repeat changes nothing.
 - [ ] **Step 15: n8n with Docker Compose.** Run n8n locally, with secrets kept
   out of git.
-  Check: n8n and Convex can reach each other.
-- [ ] **Step 16: Workflow 1.** Assumed: notify the owner about a new request.
-- [ ] **Step 17: Workflow 2.** Assumed: on a schedule, remind borrowers before
-  the due date, mark late loans as overdue, and write the result to Convex.
-  Check for both: they run end to end, and the exported JSON has no secrets.
+  Check: Convex can call n8n, and n8n can call Convex.
+- [ ] **Step 16: Workflow 1, request notification.** A new loan request makes
+  Convex call an n8n webhook with a signed payload, and n8n notifies the owner.
+  Check: a real request sends one notification, and a bad signature is refused.
+- [ ] **Step 17: Workflow 2, daily overdue reminder.** Once a day n8n reads
+  overdue loans from a Convex HTTP endpoint, reminds the borrowers, and writes
+  the status back.
+  Check: running it twice does not repeat the write-back or the reminder.
+- [ ] **Step 18: Retries and error workflow.** Failed calls are retried, and
+  a separate n8n error workflow reports runs that still fail. Export all
+  workflows to `n8n/`.
+  Check: a forced failure reaches the error workflow, and the exported JSON
+  has no secrets.
 
 ## Finish
-- [ ] **Step 18: Full check.** Lint, production build, and a walk through
+- [ ] **Step 19: Full check.** Lint, production build, and a walk through
   every role: signed out, user, admin.
-- [ ] **Step 19: README.** Setup, environment variables, design decisions,
-  how to import the workflows, known limits.
+- [ ] **Step 20: README.** Docker Compose setup, environment variables,
+  architecture, security and data minimisation, how to import the workflows,
+  and a note on what would change for production.
+
+## Deliverables
+- GitHub repo
+- n8n workflow JSON exports (no secrets)
+- README, including the production-changes note
 
 ## Open questions
-1. **The two workflows.** Confirm steps 16 and 17 against the assignment text.
-2. **Reaching n8n.** Cloud Convex cannot call n8n on a laptop's localhost.
-   Decide in step 15: a tunnel, or n8n asks Convex for new events.
-3. **First admin.** Suggested: set the role by hand in the Convex dashboard, so
+1. **Reaching n8n.** Workflow 1 needs Convex to call n8n, but cloud Convex
+   cannot reach a laptop's localhost. Decide in step 15: a tunnel to n8n, or
+   running Convex locally too.
+2. **First admin.** Suggested: set the role by hand in the Convex dashboard, so
    no public code path can create an admin.
