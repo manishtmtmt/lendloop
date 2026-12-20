@@ -22,7 +22,7 @@ Status: [x] done, [ ] to do
 
 ## Core app
 
-- [ ] **Step 9: Tools backend.** Create, edit, delete and list tools.
+- [x] **Step 9: Tools backend.** Create, edit, delete and list tools.
       Check: only the owner can edit or delete a tool.
 - [ ] **Step 10: Public page and My listings.** Tagline, public tool list with
       a category filter, and forms for the user's own tools.
@@ -30,6 +30,7 @@ Status: [x] done, [ ] to do
 - [ ] **Step 11: Loan requests.** Request a tool for a date range, and see
       it in My requests.
       Check: bad dates, own tools and overlapping approved loans are refused.
+      A tool with an open loan cannot be deleted.
 - [ ] **Step 12: Approve, decline, return.** The Incoming requests page.
       Check: only the owner can act, and only on a valid status
       (for example, a declined loan cannot be returned).

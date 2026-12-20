@@ -1,13 +1,9 @@
-import { convexTest } from "convex-test";
 import { expect, test } from "vitest";
 import { api } from "./_generated/api";
-import schema from "./schema";
-
-const asha = { subject: "clerk_asha", name: "Asha", email: "asha@example.com" };
-const ben = { subject: "clerk_ben", name: "Ben", email: "ben@example.com" };
+import { asha, ben, createTestBackend, signIn } from "./test.setup";
 
 test("a new person is saved once, with the role user", async () => {
-  const t = convexTest(schema);
+  const t = createTestBackend();
   const first = await t.withIdentity(asha).mutation(api.users.storeUser, {});
   const second = await t.withIdentity(asha).mutation(api.users.storeUser, {});
   expect(second).toBe(first);
@@ -18,8 +14,8 @@ test("a new person is saved once, with the role user", async () => {
 });
 
 test("signing in again updates the name but keeps the role", async () => {
-  const t = convexTest(schema);
-  const id = await t.withIdentity(asha).mutation(api.users.storeUser, {});
+  const t = createTestBackend();
+  const { userId: id } = await signIn(t, asha);
   await t.run((ctx) => ctx.db.patch("users", id, { role: "admin" }));
   await t
     .withIdentity({ ...asha, name: "Asha K" })
@@ -30,8 +26,8 @@ test("signing in again updates the name but keeps the role", async () => {
 });
 
 test("a signed-out visitor is refused", async () => {
-  const t = convexTest(schema);
-  const id = await t.withIdentity(asha).mutation(api.users.storeUser, {});
+  const t = createTestBackend();
+  const { userId: id } = await signIn(t, asha);
 
   await expect(t.mutation(api.users.storeUser, {})).rejects.toThrow(
     "You must be signed in",
@@ -46,8 +42,8 @@ test("a signed-out visitor is refused", async () => {
 });
 
 test("a normal user cannot call an admin function", async () => {
-  const t = convexTest(schema);
-  const id = await t.withIdentity(asha).mutation(api.users.storeUser, {});
+  const t = createTestBackend();
+  const { userId: id } = await signIn(t, asha);
 
   await expect(
     t.withIdentity(asha).mutation(api.users.setTrustedLender, {
@@ -61,9 +57,9 @@ test("a normal user cannot call an admin function", async () => {
 });
 
 test("an admin can mark someone as a Trusted Lender", async () => {
-  const t = convexTest(schema);
-  const adminId = await t.withIdentity(asha).mutation(api.users.storeUser, {});
-  const benId = await t.withIdentity(ben).mutation(api.users.storeUser, {});
+  const t = createTestBackend();
+  const { userId: adminId } = await signIn(t, asha);
+  const { userId: benId } = await signIn(t, ben);
   await t.run((ctx) => ctx.db.patch("users", adminId, { role: "admin" }));
 
   await t.withIdentity(asha).mutation(api.users.setTrustedLender, {

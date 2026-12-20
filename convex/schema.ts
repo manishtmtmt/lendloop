@@ -1,5 +1,6 @@
 import { defineSchema, defineTable } from "convex/server";
 import { v } from "convex/values";
+import { toolDetailsFields } from "./lib/toolDetails";
 
 export default defineSchema({
   // One row per person, linked to their Clerk account by clerkId.
@@ -14,14 +15,13 @@ export default defineSchema({
   // Tools that people offer to lend.
   tools: defineTable({
     ownerId: v.id("users"),
-    name: v.string(),
-    category: v.string(),
-    description: v.string(),
+    ...toolDetailsFields,
     isAvailable: v.boolean(),
     createdAt: v.number(),
   })
     .index("by_ownerId", ["ownerId"])
-    .index("by_category", ["category"]),
+    // Serves the public list, with or without a category filter.
+    .index("by_isAvailable_and_category", ["isAvailable", "category"]),
 
   // A request to borrow a tool, from pending through to returned.
   loans: defineTable({
