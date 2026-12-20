@@ -6,68 +6,74 @@ rules) is in `CLAUDE.md`. Each step ends with a check and one small commit.
 Status: [x] done, [ ] to do
 
 ## Foundation
+
 - [x] **Step 3: Next.js project.** App Router, TypeScript, Tailwind, ESLint.
 - [x] **Step 4: CLAUDE.md.** Stack, data model, roles, rules.
 - [x] **Step 5: This plan.**
 - [x] **Step 6: Convex and schema.** Connect Convex, define the four tables
-  and their indexes.
-  Check: the tables show up in the Convex dashboard.
+      and their indexes.
+      Check: the tables show up in the Convex dashboard.
 - [x] **Step 7: Clerk sign-in.** Sign-in and sign-out, and Convex can verify
-  who is signed in.
-  Check: a signed-out visitor cannot open the dashboard.
+      who is signed in.
+      Check: a signed-out visitor cannot open the dashboard.
 - [x] **Step 8: Users and roles.** Save each user in Convex with the role
-  "user", and write the shared "must be signed in" and "must be admin" checks.
-  Check: a normal user calling an admin function gets an error.
+      "user", and write the shared "must be signed in" and "must be admin" checks.
+      Check: a normal user calling an admin function gets an error.
 
 ## Core app
+
 - [ ] **Step 9: Tools backend.** Create, edit, delete and list tools.
-  Check: only the owner can edit or delete a tool.
+      Check: only the owner can edit or delete a tool.
 - [ ] **Step 10: Public page and My listings.** Tagline, public tool list with
-  a category filter, and forms for the user's own tools.
-  Check: signed-out visitors receive only name and category from Convex.
+      a category filter, and forms for the user's own tools.
+      Check: signed-out visitors receive only name and category from Convex.
 - [ ] **Step 11: Loan requests.** Request a tool for a date range, and see
-  it in My requests.
-  Check: bad dates, own tools and overlapping approved loans are refused.
+      it in My requests.
+      Check: bad dates, own tools and overlapping approved loans are refused.
 - [ ] **Step 12: Approve, decline, return.** The Incoming requests page.
-  Check: only the owner can act, and only on a valid status
-  (for example, a declined loan cannot be returned).
+      Check: only the owner can act, and only on a valid status
+      (for example, a declined loan cannot be returned).
 - [ ] **Step 13: Admin page.** Remove any listing, see all loans, mark a user
-  as Trusted Lender.
-  Check: the rules hold in Convex even if the page is bypassed.
+      as Trusted Lender.
+      Check: the rules hold in Convex even if the page is bypassed.
 
 ## Automation
+
 - [ ] **Step 14: Signed endpoints.** HMAC signing and checking in Convex, plus
-  `processedEvents` so a repeated event counts once.
-  Check: a bad signature is rejected, and a repeat changes nothing.
+      `processedEvents` so a repeated event counts once.
+      Check: a bad signature is rejected, and a repeat changes nothing.
 - [ ] **Step 15: n8n with Docker Compose.** Run n8n locally, with secrets kept
-  out of git.
-  Check: Convex can call n8n, and n8n can call Convex.
+      out of git.
+      Check: Convex can call n8n, and n8n can call Convex.
 - [ ] **Step 16: Workflow 1, request notification.** A new loan request makes
-  Convex call an n8n webhook with a signed payload, and n8n notifies the owner.
-  Check: a real request sends one notification, and a bad signature is refused.
+      Convex call an n8n webhook with a signed payload, and n8n notifies the owner.
+      Check: a real request sends one notification, and a bad signature is refused.
 - [ ] **Step 17: Workflow 2, daily overdue reminder.** Once a day n8n reads
-  overdue loans from a Convex HTTP endpoint, reminds the borrowers, and writes
-  the status back.
-  Check: running it twice does not repeat the write-back or the reminder.
+      overdue loans from a Convex HTTP endpoint, reminds the borrowers, and writes
+      the status back.
+      Check: running it twice does not repeat the write-back or the reminder.
 - [ ] **Step 18: Retries and error workflow.** Failed calls are retried, and
-  a separate n8n error workflow reports runs that still fail. Export all
-  workflows to `n8n/`.
-  Check: a forced failure reaches the error workflow, and the exported JSON
-  has no secrets.
+      a separate n8n error workflow reports runs that still fail. Export all
+      workflows to `n8n/`.
+      Check: a forced failure reaches the error workflow, and the exported JSON
+      has no secrets.
 
 ## Finish
+
 - [ ] **Step 19: Full check.** Lint, production build, and a walk through
-  every role: signed out, user, admin.
+      every role: signed out, user, admin.
 - [ ] **Step 20: README.** Docker Compose setup, environment variables,
-  architecture, security and data minimisation, how to import the workflows,
-  and a note on what would change for production.
+      architecture, security and data minimisation, how to import the workflows,
+      and a note on what would change for production.
 
 ## Deliverables
+
 - GitHub repo
 - n8n workflow JSON exports (no secrets)
 - README, including the production-changes note
 
 ## Open questions
+
 1. **Reaching n8n.** Workflow 1 needs Convex to call n8n, but cloud Convex
    cannot reach a laptop's localhost. Decide in step 15: a tunnel to n8n, or
    running Convex locally too.

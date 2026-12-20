@@ -1,6 +1,6 @@
 import { ConvexError, v } from "convex/values";
 import { mutation, query } from "./_generated/server";
-import { getUser, requireAdmin } from "./lib/auth";
+import { getUser, requireAdmin, requireIdentity } from "./lib/auth";
 
 // Saves the signed-in person the first time they visit, and keeps their name
 // and email up to date after that. It takes no arguments, so nobody can send
@@ -8,10 +8,7 @@ import { getUser, requireAdmin } from "./lib/auth";
 export const storeUser = mutation({
   args: {},
   handler: async (ctx) => {
-    const identity = await ctx.auth.getUserIdentity();
-    if (identity === null) {
-      throw new ConvexError("You must be signed in to do this.");
-    }
+    const identity = await requireIdentity(ctx);
     if (!identity.email) {
       throw new ConvexError("Your sign-in does not include an email address.");
     }

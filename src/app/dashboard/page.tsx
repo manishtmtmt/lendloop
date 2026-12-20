@@ -1,6 +1,6 @@
 import { auth } from "@clerk/nextjs/server";
-import CurrentUser from "@/components/CurrentUser";
-import UserGate from "@/components/UserGate";
+import CurrentUser from "@/features/users/components/CurrentUser";
+import UserGate from "@/features/users/components/UserGate";
 
 export default async function DashboardPage() {
   // Second check, in case the page is ever reached without proxy.ts.

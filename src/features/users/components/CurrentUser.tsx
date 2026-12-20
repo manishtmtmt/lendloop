@@ -1,10 +1,9 @@
 "use client";
 
-import { useQuery } from "convex/react";
-import { api } from "../../convex/_generated/api";
+import { useCurrentUser } from "../hooks/useCurrentUser";
 
 export default function CurrentUser() {
-  const user = useQuery(api.users.getCurrentUser, {});
+  const user = useCurrentUser();
   if (!user) {
     return null;
   }

@@ -1,0 +1,4 @@
+# Written by tools. Prettier already skips everything in .gitignore.
+convex/_generated
+package-lock.json
+AGENTS.md

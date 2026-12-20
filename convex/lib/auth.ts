@@ -2,6 +2,18 @@ import { ConvexError } from "convex/values";
 import type { Doc } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
 
+const SIGN_IN_REQUIRED = "You must be signed in to do this.";
+
+// The verified sign-in token. Use this only where the person may not have a
+// row in `users` yet; everything else should use requireUser.
+export async function requireIdentity(ctx: QueryCtx | MutationCtx) {
+  const identity = await ctx.auth.getUserIdentity();
+  if (identity === null) {
+    throw new ConvexError(SIGN_IN_REQUIRED);
+  }
+  return identity;
+}
+
 // The signed-in person's row in `users`, or null if there is none.
 // The id comes from the verified sign-in token, never from the browser.
 export async function getUser(
@@ -23,7 +35,7 @@ export async function requireUser(
 ): Promise<Doc<"users">> {
   const user = await getUser(ctx);
   if (user === null) {
-    throw new ConvexError("You must be signed in to do this.");
+    throw new ConvexError(SIGN_IN_REQUIRED);
   }
   return user;
 }
