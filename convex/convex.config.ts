@@ -8,6 +8,8 @@ const app = defineApp({
     CLERK_JWT_ISSUER_DOMAIN: v.string(),
     // Signs every request between Convex and n8n, in both directions.
     N8N_SHARED_SECRET: v.string(),
+    // n8n's public address, set by `npm run n8n:connect`.
+    N8N_BASE_URL: v.string(),
   },
 });
 

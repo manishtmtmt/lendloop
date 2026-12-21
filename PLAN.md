@@ -43,7 +43,7 @@ Status: [x] done, [ ] to do
 - [x] **Step 14: Signed endpoints.** HMAC signing and checking in Convex, plus
       `processedEvents` so a repeated event counts once.
       Check: a bad signature is rejected, and a repeat changes nothing.
-- [ ] **Step 15: n8n with Docker Compose.** Run n8n locally, with secrets kept
+- [x] **Step 15: n8n with Docker Compose.** Run n8n locally, with secrets kept
       out of git.
       Check: Convex can call n8n, and n8n can call Convex.
 - [ ] **Step 16: Workflow 1, request notification.** A new loan request makes
@@ -75,8 +75,8 @@ Status: [x] done, [ ] to do
 
 ## Open questions
 
-1. **Reaching n8n.** Workflow 1 needs Convex to call n8n, but cloud Convex
-   cannot reach a laptop's localhost. Decide in step 15: a tunnel to n8n, or
-   running Convex locally too.
+1. **Reaching n8n.** Decided in step 15: a Cloudflare quick tunnel in Docker
+   Compose gives n8n a public https address, and `npm run n8n:connect` saves
+   it in Convex as `N8N_BASE_URL`. Webhooks still require the HMAC signature.
 2. **First admin.** Decided in step 13: run the internal `users:makeAdmin`
    function from a terminal. No public code path can create an admin.

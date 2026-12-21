@@ -1,0 +1,39 @@
+# Runs n8n on this laptop for LendLoop's two workflows.
+#   docker compose up -d     start n8n and the tunnel
+#   npm run n8n:connect      tell Convex the tunnel's address
+# Secrets come from the git-ignored .env file (see .env.example).
+
+services:
+  n8n:
+    image: docker.io/n8nio/n8n:3.6.8
+    restart: unless-stopped
+    ports:
+      # Only this laptop can open the editor directly.
+      - "127.0.0.1:5678:5678"
+    environment:
+      GENERIC_TIMEZONE: ${GENERIC_TIMEZONE:-Asia/Kolkata}
+      TZ: ${GENERIC_TIMEZONE:-Asia/Kolkata}
+      # Encrypts the credentials n8n stores. Keep it, or saved credentials
+      # can no longer be read.
+      N8N_ENCRYPTION_KEY: ${N8N_ENCRYPTION_KEY:?Set N8N_ENCRYPTION_KEY in .env}
+      # Workflows read only these two values, through $env, so the exported
+      # workflow JSON names them but never contains them.
+      LENDLOOP_SHARED_SECRET: ${LENDLOOP_SHARED_SECRET:?Set LENDLOOP_SHARED_SECRET in .env}
+      LENDLOOP_CONVEX_SITE_URL: ${LENDLOOP_CONVEX_SITE_URL:?Set LENDLOOP_CONVEX_SITE_URL in .env}
+      N8N_BLOCK_ENV_ACCESS_IN_NODE: "false"
+      N8N_DIAGNOSTICS_ENABLED: "false"
+    volumes:
+      - n8n-data:/home/node/.n8n
+
+  # Convex runs in the cloud and cannot reach localhost, so a Cloudflare
+  # quick tunnel gives n8n a public https address. It changes on every start;
+  # `npm run n8n:connect` passes the new one to Convex.
+  tunnel:
+    image: docker.io/cloudflare/cloudflared:2026.12.2
+    restart: unless-stopped
+    command: tunnel --no-autoupdate --url http://n8n:5678
+    depends_on:
+      - n8n
+
+volumes:
+  n8n-data:

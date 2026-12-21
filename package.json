@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "format": "prettier --write .",
+    "n8n:connect": "node scripts/n8n-connect.mjs",
     "format:check": "prettier --check .",
     "test": "vitest run"
   },
