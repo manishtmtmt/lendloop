@@ -78,5 +78,5 @@ Status: [x] done, [ ] to do
 1. **Reaching n8n.** Workflow 1 needs Convex to call n8n, but cloud Convex
    cannot reach a laptop's localhost. Decide in step 15: a tunnel to n8n, or
    running Convex locally too.
-2. **First admin.** Suggested: set the role by hand in the Convex dashboard, so
-   no public code path can create an admin.
+2. **First admin.** Decided in step 13: run the internal `users:makeAdmin`
+   function from a terminal. No public code path can create an admin.
