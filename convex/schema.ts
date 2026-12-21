@@ -1,5 +1,6 @@
 import { defineSchema, defineTable } from "convex/server";
 import { v } from "convex/values";
+import { loanStatus } from "./lib/loanStatus";
 import { toolDetailsFields } from "./lib/toolDetails";
 
 export default defineSchema({
@@ -32,17 +33,13 @@ export default defineSchema({
     // Calendar days as "YYYY-MM-DD". This format also sorts by date.
     startDate: v.string(),
     endDate: v.string(),
-    status: v.union(
-      v.literal("pending"),
-      v.literal("approved"),
-      v.literal("declined"),
-      v.literal("returned"),
-      v.literal("overdue"),
-    ),
+    status: loanStatus,
     reminderSentAt: v.optional(v.number()),
     createdAt: v.number(),
   })
-    .index("by_toolId_and_status", ["toolId", "status"])
+    // Finds a tool's loans in one status, such as approved loans that could
+    // overlap a new request.
+    .index("by_toolId_and_status_and_endDate", ["toolId", "status", "endDate"])
     .index("by_borrowerId", ["borrowerId"])
     .index("by_ownerId", ["ownerId"])
     // Lets the daily reminder find approved loans past their end date.

@@ -9,7 +9,11 @@
  */
 
 import type * as lib_auth from "../lib/auth.js";
+import type * as lib_loanDates from "../lib/loanDates.js";
+import type * as lib_loanQueries from "../lib/loanQueries.js";
+import type * as lib_loanStatus from "../lib/loanStatus.js";
 import type * as lib_toolDetails from "../lib/toolDetails.js";
+import type * as loans from "../loans.js";
 import type * as tools from "../tools.js";
 import type * as users from "../users.js";
 
@@ -21,7 +25,11 @@ import type {
 
 declare const fullApi: ApiFromModules<{
   "lib/auth": typeof lib_auth;
+  "lib/loanDates": typeof lib_loanDates;
+  "lib/loanQueries": typeof lib_loanQueries;
+  "lib/loanStatus": typeof lib_loanStatus;
   "lib/toolDetails": typeof lib_toolDetails;
+  loans: typeof loans;
   tools: typeof tools;
   users: typeof users;
 }>;

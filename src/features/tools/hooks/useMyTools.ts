@@ -1,15 +1,15 @@
-import { useConvexAuth, usePaginatedQuery } from "convex/react";
+import { useConvexAuth } from "convex/react";
 import { api } from "@convex/_generated/api";
+import { usePagedList } from "@/hooks/usePagedList";
 
 const PAGE_SIZE = 20;
 
 // The signed-in person's own tools, newest first.
 export function useMyTools() {
   const { isAuthenticated } = useConvexAuth();
-  const { results, status, loadMore } = usePaginatedQuery(
+  return usePagedList(
     api.tools.listMyTools,
     isAuthenticated ? {} : "skip",
-    { initialNumItems: PAGE_SIZE },
+    PAGE_SIZE,
   );
-  return { results, status, loadMore: () => loadMore(PAGE_SIZE) };
 }

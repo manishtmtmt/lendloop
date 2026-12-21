@@ -27,7 +27,7 @@ Status: [x] done, [ ] to do
 - [x] **Step 10: Public page and My listings.** Tagline, public tool list with
       a category filter, and forms for the user's own tools.
       Check: signed-out visitors receive only name and category from Convex.
-- [ ] **Step 11: Loan requests.** Request a tool for a date range, and see
+- [x] **Step 11: Loan requests.** Request a tool for a date range, and see
       it in My requests.
       Check: bad dates, own tools and overlapping approved loans are refused.
       A tool with an open loan cannot be deleted.

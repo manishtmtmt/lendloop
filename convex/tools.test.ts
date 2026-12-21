@@ -79,7 +79,12 @@ test("the public list shows only the name and category", async () => {
 
   const { page } = await t.query(api.tools.listTools, firstPage);
   expect(page).toEqual([
-    { _id: toolId, name: drill.name, category: drill.category },
+    {
+      _id: toolId,
+      name: drill.name,
+      category: drill.category,
+      isOwnTool: false,
+    },
   ]);
 });
 

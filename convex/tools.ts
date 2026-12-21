@@ -2,7 +2,8 @@ import { paginationOptsValidator } from "convex/server";
 import { ConvexError, v } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
 import { mutation, query, type MutationCtx } from "./_generated/server";
-import { requireUser } from "./lib/auth";
+import { getUser, requireUser } from "./lib/auth";
+import { hasOpenLoan } from "./lib/loanQueries";
 import {
   cleanToolDetails,
   toolCategory,
@@ -26,13 +27,15 @@ async function requireOwnTool(
 }
 
 // Public, so it returns only what a signed-out visitor may see. The _id is
-// there so that the page can tell two tools with the same name apart.
+// there so that the page can tell two tools with the same name apart, and
+// isOwnTool lets the page hide "Request" on the person's own tools.
 export const listTools = query({
   args: {
     category: v.optional(toolCategory),
     paginationOpts: paginationOptsValidator,
   },
   handler: async (ctx, { category, paginationOpts }) => {
+    const user = await getUser(ctx);
     const result = await ctx.db
       .query("tools")
       .withIndex("by_isAvailable_and_category", (q) => {
@@ -50,6 +53,7 @@ export const listTools = query({
         _id: tool._id,
         name: tool.name,
         category: tool.category,
+        isOwnTool: user !== null && tool.ownerId === user._id,
       })),
     };
   },
@@ -101,6 +105,11 @@ export const deleteTool = mutation({
   args: { toolId: v.id("tools") },
   handler: async (ctx, { toolId }) => {
     const tool = await requireOwnTool(ctx, toolId);
+    if (await hasOpenLoan(ctx, tool._id)) {
+      throw new ConvexError(
+        "This tool has an open loan. Finish or decline it before deleting.",
+      );
+    }
     await ctx.db.delete("tools", tool._id);
     return null;
   },
