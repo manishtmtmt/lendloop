@@ -202,3 +202,116 @@ test("a tool with an open loan cannot be deleted", async () => {
   await owner.session.mutation(api.tools.deleteTool, { toolId });
   expect(await t.run((ctx) => ctx.db.get("tools", toolId))).toBeNull();
 });
+
+// Ben asks to borrow Asha's drill for days 1 to 3.
+async function setUpRequest() {
+  const setup = await setUp();
+  const loanId = await setup.borrower.session.mutation(api.loans.createLoan, {
+    toolId: setup.toolId,
+    startDate: daysFromNow(1),
+    endDate: daysFromNow(3),
+  });
+  const statusOf = async () =>
+    (await setup.t.run((ctx) => ctx.db.get("loans", loanId)))?.status;
+  return { ...setup, loanId, statusOf };
+}
+
+test("the owner sees incoming requests with the borrower's name", async () => {
+  const { owner, borrower, loanId } = await setUpRequest();
+  const { page } = await owner.session.query(
+    api.loans.listIncomingRequests,
+    firstPage,
+  );
+  expect(page).toEqual([
+    expect.objectContaining({
+      _id: loanId,
+      toolName: "Drill",
+      borrowerName: "Ben",
+      status: "pending",
+    }),
+  ]);
+  const borrowerView = await borrower.session.query(
+    api.loans.listIncomingRequests,
+    firstPage,
+  );
+  expect(borrowerView.page).toEqual([]);
+});
+
+test("only the owner can approve, decline or mark a loan returned", async () => {
+  const { t, borrower, loanId, statusOf } = await setUpRequest();
+  const carol = await signIn(t, {
+    subject: "clerk_carol",
+    name: "Carol",
+    email: "carol@example.com",
+  });
+  for (const session of [borrower.session, carol.session]) {
+    for (const action of [
+      api.loans.approveLoan,
+      api.loans.declineLoan,
+      api.loans.markLoanReturned,
+    ]) {
+      await expect(session.mutation(action, { loanId })).rejects.toThrow(
+        "Only the tool's owner",
+      );
+    }
+  }
+  await expect(t.mutation(api.loans.approveLoan, { loanId })).rejects.toThrow(
+    "You must be signed in",
+  );
+  expect(await statusOf()).toBe("pending");
+});
+
+test("a loan goes from pending to approved to returned", async () => {
+  const { owner, loanId, statusOf } = await setUpRequest();
+  await owner.session.mutation(api.loans.approveLoan, { loanId });
+  expect(await statusOf()).toBe("approved");
+  await owner.session.mutation(api.loans.markLoanReturned, { loanId });
+  expect(await statusOf()).toBe("returned");
+});
+
+test("an overdue loan can be marked returned", async () => {
+  const { t, owner, loanId, statusOf } = await setUpRequest();
+  await t.run((ctx) => ctx.db.patch("loans", loanId, { status: "overdue" }));
+  await owner.session.mutation(api.loans.markLoanReturned, { loanId });
+  expect(await statusOf()).toBe("returned");
+});
+
+test("actions that do not fit the status are refused", async () => {
+  const { owner, loanId, statusOf } = await setUpRequest();
+  // A pending loan has not been lent out, so it cannot come back.
+  await expect(
+    owner.session.mutation(api.loans.markLoanReturned, { loanId }),
+  ).rejects.toThrow("A pending loan cannot be changed this way");
+
+  await owner.session.mutation(api.loans.declineLoan, { loanId });
+  expect(await statusOf()).toBe("declined");
+  for (const action of [
+    api.loans.approveLoan,
+    api.loans.declineLoan,
+    api.loans.markLoanReturned,
+  ]) {
+    await expect(owner.session.mutation(action, { loanId })).rejects.toThrow(
+      "A declined loan cannot be changed this way",
+    );
+  }
+});
+
+test("approving is refused if another loan was approved for those days", async () => {
+  const { t, owner, toolId, loanId, statusOf } = await setUpRequest();
+  const carol = await signIn(t, {
+    subject: "clerk_carol",
+    name: "Carol",
+    email: "carol@example.com",
+  });
+  const otherLoanId = await carol.session.mutation(api.loans.createLoan, {
+    toolId,
+    startDate: daysFromNow(2),
+    endDate: daysFromNow(4),
+  });
+  await owner.session.mutation(api.loans.approveLoan, { loanId: otherLoanId });
+
+  await expect(
+    owner.session.mutation(api.loans.approveLoan, { loanId }),
+  ).rejects.toThrow("already lent out");
+  expect(await statusOf()).toBe("pending");
+});

@@ -1,4 +1,5 @@
 import { auth } from "@clerk/nextjs/server";
+import IncomingRequests from "@/features/loans/components/IncomingRequests";
 import MyRequests from "@/features/loans/components/MyRequests";
 import MyListings from "@/features/tools/components/MyListings";
 import CurrentUser from "@/features/users/components/CurrentUser";
@@ -16,6 +17,7 @@ export default async function DashboardPage() {
           <CurrentUser />
           <MyListings />
           <MyRequests />
+          <IncomingRequests />
         </UserGate>
       </div>
     </main>

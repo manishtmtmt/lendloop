@@ -31,7 +31,7 @@ Status: [x] done, [ ] to do
       it in My requests.
       Check: bad dates, own tools and overlapping approved loans are refused.
       A tool with an open loan cannot be deleted.
-- [ ] **Step 12: Approve, decline, return.** The Incoming requests page.
+- [x] **Step 12: Approve, decline, return.** The Incoming requests page.
       Check: only the owner can act, and only on a valid status
       (for example, a declined loan cannot be returned).
 - [ ] **Step 13: Admin page.** Remove any listing, see all loans, mark a user
