@@ -6,6 +6,8 @@ import { v } from "convex/values";
 const app = defineApp({
   env: {
     CLERK_JWT_ISSUER_DOMAIN: v.string(),
+    // Signs every request between Convex and n8n, in both directions.
+    N8N_SHARED_SECRET: v.string(),
   },
 });
 

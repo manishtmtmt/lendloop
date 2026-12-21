@@ -8,12 +8,17 @@
  * @module
  */
 
+import type * as http from "../http.js";
 import type * as lib_auth from "../lib/auth.js";
+import type * as lib_hmac from "../lib/hmac.js";
 import type * as lib_loanDates from "../lib/loanDates.js";
 import type * as lib_loanQueries from "../lib/loanQueries.js";
 import type * as lib_loanStatus from "../lib/loanStatus.js";
+import type * as lib_processedEvents from "../lib/processedEvents.js";
+import type * as lib_signedRequests from "../lib/signedRequests.js";
 import type * as lib_toolDetails from "../lib/toolDetails.js";
 import type * as loans from "../loans.js";
+import type * as n8n from "../n8n.js";
 import type * as tools from "../tools.js";
 import type * as users from "../users.js";
 
@@ -24,12 +29,17 @@ import type {
 } from "convex/server";
 
 declare const fullApi: ApiFromModules<{
+  http: typeof http;
   "lib/auth": typeof lib_auth;
+  "lib/hmac": typeof lib_hmac;
   "lib/loanDates": typeof lib_loanDates;
   "lib/loanQueries": typeof lib_loanQueries;
   "lib/loanStatus": typeof lib_loanStatus;
+  "lib/processedEvents": typeof lib_processedEvents;
+  "lib/signedRequests": typeof lib_signedRequests;
   "lib/toolDetails": typeof lib_toolDetails;
   loans: typeof loans;
+  n8n: typeof n8n;
   tools: typeof tools;
   users: typeof users;
 }>;

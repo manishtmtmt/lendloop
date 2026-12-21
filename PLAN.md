@@ -40,7 +40,7 @@ Status: [x] done, [ ] to do
 
 ## Automation
 
-- [ ] **Step 14: Signed endpoints.** HMAC signing and checking in Convex, plus
+- [x] **Step 14: Signed endpoints.** HMAC signing and checking in Convex, plus
       `processedEvents` so a repeated event counts once.
       Check: a bad signature is rejected, and a repeat changes nothing.
 - [ ] **Step 15: n8n with Docker Compose.** Run n8n locally, with secrets kept
