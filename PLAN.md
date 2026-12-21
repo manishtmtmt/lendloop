@@ -63,7 +63,7 @@ Status: [x] done, [ ] to do
 
 - [x] **Step 19: Full check.** Lint, production build, and a walk through
       every role: signed out, user, admin.
-- [ ] **Step 20: README.** Docker Compose setup, environment variables,
+- [x] **Step 20: README.** Docker Compose setup, environment variables,
       architecture, security and data minimisation, how to import the workflows,
       and a note on what would change for production.
 
