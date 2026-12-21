@@ -1,5 +1,6 @@
+import { paginationOptsValidator } from "convex/server";
 import { ConvexError, v } from "convex/values";
-import { mutation, query } from "./_generated/server";
+import { internalMutation, mutation, query } from "./_generated/server";
 import { getUser, requireAdmin, requireIdentity } from "./lib/auth";
 
 // Saves the signed-in person the first time they visit, and keeps their name
@@ -61,6 +62,42 @@ export const setTrustedLender = mutation({
     await ctx.db.patch("users", args.userId, {
       isTrustedLender: args.isTrustedLender,
     });
+    return null;
+  },
+});
+
+// Admin only: everyone, in sign-up order, without their email addresses.
+export const listUsers = query({
+  args: { paginationOpts: paginationOptsValidator },
+  handler: async (ctx, { paginationOpts }) => {
+    await requireAdmin(ctx);
+    const result = await ctx.db.query("users").paginate(paginationOpts);
+    return {
+      ...result,
+      page: result.page.map((user) => ({
+        _id: user._id,
+        name: user.name,
+        role: user.role,
+        isTrustedLender: user.isTrustedLender,
+      })),
+    };
+  },
+});
+
+// Makes someone an admin. Internal, so it cannot be called from the browser;
+// run it from a terminal:
+//   npx convex run users:makeAdmin '{"email": "someone@example.com"}'
+export const makeAdmin = internalMutation({
+  args: { email: v.string() },
+  handler: async (ctx, { email }) => {
+    const user = await ctx.db
+      .query("users")
+      .withIndex("by_email", (q) => q.eq("email", email))
+      .unique();
+    if (user === null) {
+      throw new ConvexError("No user has that email. Sign in once first.");
+    }
+    await ctx.db.patch("users", user._id, { role: "admin" });
     return null;
   },
 });

@@ -11,7 +11,10 @@ export default defineSchema({
     email: v.string(),
     role: v.union(v.literal("user"), v.literal("admin")),
     isTrustedLender: v.boolean(),
-  }).index("by_clerkId", ["clerkId"]),
+  })
+    .index("by_clerkId", ["clerkId"])
+    // Lets makeAdmin find someone by the email they signed in with.
+    .index("by_email", ["email"]),
 
   // Tools that people offer to lend.
   tools: defineTable({

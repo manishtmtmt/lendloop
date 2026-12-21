@@ -1,4 +1,5 @@
 import { auth } from "@clerk/nextjs/server";
+import AdminLink from "@/features/admin/components/AdminLink";
 import IncomingRequests from "@/features/loans/components/IncomingRequests";
 import MyRequests from "@/features/loans/components/MyRequests";
 import MyListings from "@/features/tools/components/MyListings";
@@ -15,6 +16,7 @@ export default async function DashboardPage() {
       <div className="mt-4">
         <UserGate>
           <CurrentUser />
+          <AdminLink />
           <MyListings />
           <MyRequests />
           <IncomingRequests />

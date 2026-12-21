@@ -2,8 +2,12 @@ import { paginationOptsValidator } from "convex/server";
 import { ConvexError, v } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
 import { mutation, query, type MutationCtx } from "./_generated/server";
-import { getUser, requireUser } from "./lib/auth";
-import { hasOpenLoan } from "./lib/loanQueries";
+import { getUser, getUserName, requireAdmin, requireUser } from "./lib/auth";
+import {
+  declinePendingLoans,
+  hasOpenLoan,
+  isToolLentOut,
+} from "./lib/loanQueries";
 import {
   cleanToolDetails,
   toolCategory,
@@ -112,5 +116,48 @@ export const deleteTool = mutation({
     }
     await ctx.db.delete("tools", tool._id);
     return null;
+  },
+});
+
+// Admin only: take down any listing. Requests still waiting are declined, but
+// a tool that is lent out stays until it comes back, so no loan is lost.
+export const removeTool = mutation({
+  args: { toolId: v.id("tools") },
+  handler: async (ctx, { toolId }) => {
+    await requireAdmin(ctx);
+    const tool = await ctx.db.get("tools", toolId);
+    if (tool === null) {
+      throw new ConvexError("Tool not found.");
+    }
+    if (await isToolLentOut(ctx, tool._id)) {
+      throw new ConvexError(
+        "This tool is lent out. Remove it after it is returned.",
+      );
+    }
+    await declinePendingLoans(ctx, tool._id);
+    await ctx.db.delete("tools", tool._id);
+    return null;
+  },
+});
+
+// Admin only: every tool, newest first, with its owner's name.
+export const listAllTools = query({
+  args: { paginationOpts: paginationOptsValidator },
+  handler: async (ctx, { paginationOpts }) => {
+    await requireAdmin(ctx);
+    const result = await ctx.db
+      .query("tools")
+      .order("desc")
+      .paginate(paginationOpts);
+    const page = await Promise.all(
+      result.page.map(async (tool) => ({
+        _id: tool._id,
+        name: tool.name,
+        category: tool.category,
+        isAvailable: tool.isAvailable,
+        ownerName: await getUserName(ctx, tool.ownerId),
+      })),
+    );
+    return { ...result, page };
   },
 });

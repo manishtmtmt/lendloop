@@ -7,7 +7,7 @@ import {
   type MutationCtx,
   type QueryCtx,
 } from "./_generated/server";
-import { requireUser } from "./lib/auth";
+import { getUserName, requireAdmin, requireUser } from "./lib/auth";
 import { checkLoanDates } from "./lib/loanDates";
 import { isToolBooked } from "./lib/loanQueries";
 import {
@@ -120,13 +120,31 @@ export const listIncomingRequests = query({
       .paginate(paginationOpts);
 
     const page = await Promise.all(
-      result.page.map(async (loan) => {
-        const borrower = await ctx.db.get("users", loan.borrowerId);
-        return {
-          ...(await toLoanSummary(ctx, loan)),
-          borrowerName: borrower?.name ?? "Unknown neighbour",
-        };
-      }),
+      result.page.map(async (loan) => ({
+        ...(await toLoanSummary(ctx, loan)),
+        borrowerName: await getUserName(ctx, loan.borrowerId),
+      })),
+    );
+    return { ...result, page };
+  },
+});
+
+// Admin only: every loan, newest first, with both people's names.
+export const listAllLoans = query({
+  args: { paginationOpts: paginationOptsValidator },
+  handler: async (ctx, { paginationOpts }) => {
+    await requireAdmin(ctx);
+    const result = await ctx.db
+      .query("loans")
+      .order("desc")
+      .paginate(paginationOpts);
+
+    const page = await Promise.all(
+      result.page.map(async (loan) => ({
+        ...(await toLoanSummary(ctx, loan)),
+        borrowerName: await getUserName(ctx, loan.borrowerId),
+        ownerName: await getUserName(ctx, loan.ownerId),
+      })),
     );
     return { ...result, page };
   },

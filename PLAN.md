@@ -34,7 +34,7 @@ Status: [x] done, [ ] to do
 - [x] **Step 12: Approve, decline, return.** The Incoming requests page.
       Check: only the owner can act, and only on a valid status
       (for example, a declined loan cannot be returned).
-- [ ] **Step 13: Admin page.** Remove any listing, see all loans, mark a user
+- [x] **Step 13: Admin page.** Remove any listing, see all loans, mark a user
       as Trusted Lender.
       Check: the rules hold in Convex even if the page is bypassed.
 

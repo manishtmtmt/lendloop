@@ -1,5 +1,5 @@
 import { ConvexError } from "convex/values";
-import type { Doc } from "../_generated/dataModel";
+import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
 
 const SIGN_IN_REQUIRED = "You must be signed in to do this.";
@@ -49,4 +49,13 @@ export async function requireAdmin(
     throw new ConvexError("Only an admin can do this.");
   }
   return user;
+}
+
+// A person's name for lists, so that pages never receive whole user records.
+export async function getUserName(
+  ctx: QueryCtx,
+  userId: Id<"users">,
+): Promise<string> {
+  const user = await ctx.db.get("users", userId);
+  return user?.name ?? "Unknown neighbour";
 }
