@@ -46,7 +46,7 @@ Status: [x] done, [ ] to do
 - [x] **Step 15: n8n with Docker Compose.** Run n8n locally, with secrets kept
       out of git.
       Check: Convex can call n8n, and n8n can call Convex.
-- [ ] **Step 16: Workflow 1, request notification.** A new loan request makes
+- [x] **Step 16: Workflow 1, request notification.** A new loan request makes
       Convex call an n8n webhook with a signed payload, and n8n notifies the owner.
       Check: a real request sends one notification, and a bad signature is refused.
 - [ ] **Step 17: Workflow 2, daily overdue reminder.** Once a day n8n reads
