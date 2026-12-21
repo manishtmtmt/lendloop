@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useConvexAuth, useMutation } from "convex/react";
-import { ConvexError } from "convex/values";
 import { api } from "@convex/_generated/api";
+import { getErrorMessage } from "@/lib/errors";
 
 const FALLBACK_ERROR =
   "We could not set up your account. Please reload the page.";
@@ -18,9 +18,7 @@ export function useStoreUser(): string | null {
       return;
     }
     storeUser({}).catch((cause: unknown) => {
-      const isKnownError =
-        cause instanceof ConvexError && typeof cause.data === "string";
-      setError(isKnownError ? cause.data : FALLBACK_ERROR);
+      setError(getErrorMessage(cause, FALLBACK_ERROR));
     });
   }, [isAuthenticated, storeUser]);
 

@@ -24,7 +24,7 @@ Status: [x] done, [ ] to do
 
 - [x] **Step 9: Tools backend.** Create, edit, delete and list tools.
       Check: only the owner can edit or delete a tool.
-- [ ] **Step 10: Public page and My listings.** Tagline, public tool list with
+- [x] **Step 10: Public page and My listings.** Tagline, public tool list with
       a category filter, and forms for the user's own tools.
       Check: signed-out visitors receive only name and category from Convex.
 - [ ] **Step 11: Loan requests.** Request a tool for a date range, and see

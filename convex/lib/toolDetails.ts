@@ -11,6 +11,12 @@ export const TOOL_CATEGORIES = [
   "Other",
 ] as const;
 
+export type ToolCategory = (typeof TOOL_CATEGORIES)[number];
+
+export function isToolCategory(value: string): value is ToolCategory {
+  return TOOL_CATEGORIES.some((category) => category === value);
+}
+
 export const toolCategory = v.union(
   ...TOOL_CATEGORIES.map((category) => v.literal(category)),
 );
@@ -22,7 +28,7 @@ export const toolDetailsFields = {
   description: v.string(),
 };
 
-type ToolDetails = ObjectType<typeof toolDetailsFields>;
+export type ToolDetails = ObjectType<typeof toolDetailsFields>;
 
 export const MAX_TOOL_NAME_LENGTH = 80;
 export const MAX_TOOL_DESCRIPTION_LENGTH = 500;
