@@ -20,6 +20,7 @@ import type * as lib_toolDetails from "../lib/toolDetails.js";
 import type * as loans from "../loans.js";
 import type * as n8n from "../n8n.js";
 import type * as n8nConnection from "../n8nConnection.js";
+import type * as notifications from "../notifications.js";
 import type * as tools from "../tools.js";
 import type * as users from "../users.js";
 
@@ -42,6 +43,7 @@ declare const fullApi: ApiFromModules<{
   loans: typeof loans;
   n8n: typeof n8n;
   n8nConnection: typeof n8nConnection;
+  notifications: typeof notifications;
   tools: typeof tools;
   users: typeof users;
 }>;

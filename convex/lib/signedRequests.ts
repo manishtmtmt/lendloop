@@ -24,6 +24,23 @@ export async function createSignedHeaders(
   };
 }
 
+// Calls n8n with a signed JSON payload. The payload travels as a string
+// inside the body, so n8n can check the exact text that was signed even
+// after its webhook has parsed the JSON.
+export async function postSignedPayload(
+  url: string,
+  secret: string,
+  payload: unknown,
+  now: number,
+): Promise<Response> {
+  const payloadText = JSON.stringify(payload);
+  return await fetch(url, {
+    method: "POST",
+    headers: await createSignedHeaders(secret, payloadText, now),
+    body: JSON.stringify({ payload: payloadText }),
+  });
+}
+
 type VerifiedRequest =
   { ok: true; body: unknown } | { ok: false; status: 400 | 401; error: string };
 

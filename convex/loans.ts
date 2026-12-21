@@ -1,5 +1,6 @@
 import { paginationOptsValidator } from "convex/server";
 import { ConvexError, v } from "convex/values";
+import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import {
   mutation,
@@ -77,7 +78,7 @@ export const createLoan = mutation({
       throw new ConvexError("This tool is already lent out on those dates.");
     }
 
-    return await ctx.db.insert("loans", {
+    const loanId = await ctx.db.insert("loans", {
       toolId,
       borrowerId: borrower._id,
       ownerId: tool.ownerId,
@@ -86,6 +87,14 @@ export const createLoan = mutation({
       status: "pending",
       createdAt: now,
     });
+    // Scheduled inside this mutation, so the owner is told only if the
+    // request is really saved.
+    await ctx.scheduler.runAfter(
+      0,
+      internal.notifications.notifyLoanRequested,
+      { loanId },
+    );
+    return loanId;
   },
 });
 

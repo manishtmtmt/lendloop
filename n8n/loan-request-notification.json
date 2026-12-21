@@ -1,0 +1,155 @@
+{
+  "id": "lendloopLoanReq1",
+  "name": "LendLoop: loan request notification",
+  "active": false,
+  "settings": { "executionOrder": "v1" },
+  "nodes": [
+    {
+      "id": "6c0f6a51-1f0e-4d63-9a51-1d0a7b6f0001",
+      "name": "Loan requested",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [0, 0],
+      "webhookId": "6c0f6a51-1f0e-4d63-9a51-1d0a7b6f00a1",
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "lendloop/loan-requested",
+        "responseMode": "responseNode",
+        "options": {}
+      }
+    },
+    {
+      "id": "6c0f6a51-1f0e-4d63-9a51-1d0a7b6f0002",
+      "name": "Compute expected signature",
+      "type": "n8n-nodes-base.crypto",
+      "typeVersion": 2,
+      "position": [220, 0],
+      "credentials": {
+        "crypto": { "id": "lendloopHmacKey1", "name": "LendLoop shared secret" }
+      },
+      "parameters": {
+        "action": "hmac",
+        "type": "SHA256",
+        "value": "={{ $json.headers['x-lendloop-timestamp'] }}.{{ $json.body.payload }}",
+        "dataPropertyName": "expectedSignature",
+        "encoding": "hex"
+      }
+    },
+    {
+      "id": "6c0f6a51-1f0e-4d63-9a51-1d0a7b6f0003",
+      "name": "Signature valid and recent?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [440, 0],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "6c0f6a51-1f0e-4d63-9a51-1d0a7b6f00c1",
+              "leftValue": "=sha256={{ $json.expectedSignature }}",
+              "rightValue": "={{ $json.headers['x-lendloop-signature'] }}",
+              "operator": { "type": "string", "operation": "equals" }
+            },
+            {
+              "id": "6c0f6a51-1f0e-4d63-9a51-1d0a7b6f00c2",
+              "leftValue": "={{ Math.abs(Date.now() - Number($json.headers['x-lendloop-timestamp'])) <= 300000 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "6c0f6a51-1f0e-4d63-9a51-1d0a7b6f0004",
+      "name": "Read payload",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [660, -100],
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={{ $json.body.payload }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "6c0f6a51-1f0e-4d63-9a51-1d0a7b6f0005",
+      "name": "Email the owner",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [880, -100],
+      "credentials": {
+        "smtp": { "id": "lendloopGmailSm1", "name": "Gmail SMTP" }
+      },
+      "parameters": {
+        "fromEmail": "LendLoop <lendloop@example.com>",
+        "toEmail": "={{ $json.ownerEmail }}",
+        "subject": "={{ $json.borrowerName }} wants to borrow your {{ $json.toolName }}",
+        "emailFormat": "text",
+        "text": "=Hi {{ $json.ownerName }},\n\n{{ $json.borrowerName }} has asked to borrow your {{ $json.toolName }} from {{ $json.startDate }} to {{ $json.endDate }}.\n\nOpen LendLoop and go to Dashboard > Incoming requests to approve or decline it.\n\nLendLoop",
+        "options": { "appendAttribution": false }
+      }
+    },
+    {
+      "id": "6c0f6a51-1f0e-4d63-9a51-1d0a7b6f0006",
+      "name": "Reply sent",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [1100, -100],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { \"sent\": true } }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "6c0f6a51-1f0e-4d63-9a51-1d0a7b6f0007",
+      "name": "Reply unauthorised",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [660, 120],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { \"error\": \"Invalid signature.\" } }}",
+        "options": { "responseCode": 401 }
+      }
+    }
+  ],
+  "connections": {
+    "Loan requested": {
+      "main": [
+        [{ "node": "Compute expected signature", "type": "main", "index": 0 }]
+      ]
+    },
+    "Compute expected signature": {
+      "main": [
+        [{ "node": "Signature valid and recent?", "type": "main", "index": 0 }]
+      ]
+    },
+    "Signature valid and recent?": {
+      "main": [
+        [{ "node": "Read payload", "type": "main", "index": 0 }],
+        [{ "node": "Reply unauthorised", "type": "main", "index": 0 }]
+      ]
+    },
+    "Read payload": {
+      "main": [[{ "node": "Email the owner", "type": "main", "index": 0 }]]
+    },
+    "Email the owner": {
+      "main": [[{ "node": "Reply sent", "type": "main", "index": 0 }]]
+    }
+  },
+  "pinData": {}
+}
