@@ -28,7 +28,8 @@ export const OPEN_STATUSES = [
   ...BOOKED_STATUSES,
 ] as const satisfies readonly LoanStatus[];
 
-// What an owner can do to a loan, and from which statuses. This table is the
+// What an owner can do to a loan, from which statuses, and whether the
+// borrower is emailed about it. This table is the
 // only place these rules live: Convex enforces it and the page uses it to
 // decide which buttons to show.
 export const LOAN_ACTION_NAMES = [
@@ -41,12 +42,22 @@ export type LoanAction = (typeof LOAN_ACTION_NAMES)[number];
 
 export const LOAN_ACTIONS: Record<
   LoanAction,
-  { from: readonly LoanStatus[]; to: LoanStatus }
+  { from: readonly LoanStatus[]; to: LoanStatus; notifiesBorrower: boolean }
 > = {
-  approve: { from: ["pending"], to: "approved" },
-  decline: { from: ["pending"], to: "declined" },
-  markReturned: { from: ["approved", "overdue"], to: "returned" },
+  approve: { from: ["pending"], to: "approved", notifiesBorrower: true },
+  decline: { from: ["pending"], to: "declined", notifiesBorrower: true },
+  markReturned: {
+    from: ["approved", "overdue"],
+    to: "returned",
+    notifiesBorrower: false,
+  },
 };
+
+// The answers a borrower is emailed about.
+export const DECISION_STATUSES = [
+  "approved",
+  "declined",
+] as const satisfies readonly LoanStatus[];
 
 export function canApplyLoanAction(
   action: LoanAction,

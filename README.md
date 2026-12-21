@@ -2,8 +2,9 @@
 
 A neighbourhood tool-lending app. Neighbours list tools they own, borrow each
 other's tools for a date range, and the owner approves, declines and marks
-them returned. Two n8n workflows send the emails: one tells an owner about a
-new request, and one reminds borrowers each day about overdue tools.
+them returned. n8n workflows send the emails: the owner hears about a new
+request, the borrower hears whether it was approved or declined, and
+borrowers are reminded each day about overdue tools.
 
 **Stack:** Next.js 16 (App Router) with TypeScript and Tailwind, Clerk for
 sign-in, Convex for the backend and database, and n8n in Docker Compose for
@@ -95,9 +96,25 @@ flowchart LR
    overdue loan is not listed again, so running the workflow twice sends no
    second email.
 
+### Workflow 3: approved or declined
+
+Not one of the two required workflows; added so borrowers hear the answer.
+
+1. The owner approves or declines. In the same transaction, the loan action
+   schedules `notifications.sendLoanNotification` with `kind: "decided"`
+   (`LOAN_ACTIONS` in `convex/lib/loanStatus.ts` says which actions notify).
+2. Convex signs a payload with the decision, the borrower's name and email,
+   the owner's name, the tool and the dates, and posts it to
+   `/webhook/lendloop/loan-decided`.
+3. n8n checks the signature the same way as workflow 1 and emails the
+   borrower. Marking a loan returned sends no email.
+
+Both notifications go through one function; each kind is one entry in
+`NOTIFICATION_PATHS` and one payload builder in `convex/notifications.ts`.
+
 ### Error workflow
 
-Both workflows name **LendLoop: error alert** as their error workflow. When a
+All three workflows name **LendLoop: error alert** as their error workflow. When a
 run still fails after its retries, it emails `LENDLOOP_ALERT_EMAIL` with the
 workflow, the failed step, the error and a link to the run.
 
@@ -208,11 +225,12 @@ In PowerShell, write it as
      shared secret.
    - **Gmail SMTP**, type **SMTP**: host `smtp.gmail.com`, port `465`, SSL on,
      and your Gmail address and app password.
-2. Import the three files in `n8n/` (**Workflows → Import from file**), in
+2. Import the four files in `n8n/` (**Workflows → Import from file**), in
    this order: `error-alert.json`, `loan-request-notification.json`,
+   `loan-decision-notification.json`,
    `overdue-reminder.json`.
 3. Open each workflow. In any node marked with a warning, pick the matching
-   credential. Then **Publish** (activate) all three.
+   credential. Then **Publish** (activate) all four.
 
 You can also import from the command line:
 
@@ -261,11 +279,12 @@ Real values live only in git-ignored files, Convex, or n8n credentials.
 
 ## n8n workflows
 
-| File                                 | Trigger                       | What it does                                                       |
-| ------------------------------------ | ----------------------------- | ------------------------------------------------------------------ |
-| `n8n/loan-request-notification.json` | Webhook from Convex           | Verifies the signature, emails the tool's owner.                   |
-| `n8n/overdue-reminder.json`          | Daily at 9:00, or **Run now** | Reads overdue loans, emails each borrower, writes the status back. |
-| `n8n/error-alert.json`               | A LendLoop workflow fails     | Emails the admin the failed step and error.                        |
+| File                                  | Trigger                       | What it does                                                       |
+| ------------------------------------- | ----------------------------- | ------------------------------------------------------------------ |
+| `n8n/loan-request-notification.json`  | Webhook from Convex           | Verifies the signature, emails the tool's owner.                   |
+| `n8n/loan-decision-notification.json` | Webhook from Convex           | Verifies the signature, emails the borrower the owner's answer.    |
+| `n8n/overdue-reminder.json`           | Daily at 9:00, or **Run now** | Reads overdue loans, emails each borrower, writes the status back. |
+| `n8n/error-alert.json`                | A LendLoop workflow fails     | Emails the admin the failed step and error.                        |
 
 **Retries.** Inside n8n, every email step and every call to Convex tries 3
 times, 5 seconds apart. If Convex can't deliver a notification to n8n, it
@@ -279,7 +298,7 @@ because they are idempotent.
 npm run n8n:export
 ```
 
-It exports all three workflows into `n8n/`, keeps only the fields needed to
+It exports all four workflows into `n8n/`, keeps only the fields needed to
 import them (n8n's raw export also includes the owner's name, email and
 project), and then runs `npm run check:n8n`. That check fails if a file holds
 a secret-looking field, credential data beyond an id and a name, a real secret

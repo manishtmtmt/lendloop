@@ -67,6 +67,13 @@ Status: [x] done, [ ] to do
       architecture, security and data minimisation, how to import the workflows,
       and a note on what would change for production.
 
+## Extras
+
+- [x] **Step 21: Borrower hears the answer.** Approving or declining a
+      request emails the borrower through a third n8n workflow, signed like
+      the others.
+      Check: approve and decline send one email each, and returning sends none.
+
 ## Deliverables
 
 - GitHub repo

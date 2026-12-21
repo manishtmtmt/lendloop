@@ -53,6 +53,18 @@ async function applyLoanAction(
     throw new ConvexError("This tool is already lent out on those dates.");
   }
   await ctx.db.patch("loans", loan._id, { status: LOAN_ACTIONS[action].to });
+  if (LOAN_ACTIONS[action].notifiesBorrower) {
+    // Scheduled in this mutation, so the email goes out only if the change
+    // is really saved.
+    await ctx.scheduler.runAfter(
+      0,
+      internal.notifications.sendLoanNotification,
+      {
+        kind: "decided",
+        loanId,
+      },
+    );
+  }
   return null;
 }
 
@@ -91,8 +103,11 @@ export const createLoan = mutation({
     // request is really saved.
     await ctx.scheduler.runAfter(
       0,
-      internal.notifications.notifyLoanRequested,
-      { loanId },
+      internal.notifications.sendLoanNotification,
+      {
+        kind: "requested",
+        loanId,
+      },
     );
     return loanId;
   },

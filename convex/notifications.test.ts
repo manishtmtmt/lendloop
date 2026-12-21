@@ -4,7 +4,7 @@ import { isValidSignature } from "./lib/hmac";
 import { RETRY_DELAYS_MS } from "./lib/retry";
 import { toDateString } from "./lib/loanDates";
 import { SIGNATURE_HEADER, TIMESTAMP_HEADER } from "./lib/signedRequests";
-import { LOAN_REQUESTED_PATH } from "./notifications";
+import { NOTIFICATION_PATHS } from "./notifications";
 import { asha, ben, createTestBackend, signIn } from "./test.setup";
 
 const SECRET = "test-secret";
@@ -37,7 +37,15 @@ async function createRequest() {
     startDate: tomorrow,
     endDate: tomorrow,
   });
-  return { t, loanId };
+  return { t, owner, loanId };
+}
+
+// The kind of each email waiting to be sent, in the order they were added.
+async function scheduledJobs(t: ReturnType<typeof createTestBackend>) {
+  const jobs = await t.run((ctx) =>
+    ctx.db.system.query("_scheduled_functions").take(10),
+  );
+  return jobs.map((job): unknown => job.args[0]?.kind);
 }
 
 test("a new request schedules one notification", async () => {
@@ -46,16 +54,16 @@ test("a new request schedules one notification", async () => {
     ctx.db.system.query("_scheduled_functions").take(10),
   );
   expect(scheduled.map((job) => job.name)).toEqual([
-    "notifications:notifyLoanRequested",
+    "notifications:sendLoanNotification",
   ]);
 });
 
 test("the payload has only what the email needs", async () => {
   const { t, loanId } = await createRequest();
-  const payload = await t.query(
-    internal.notifications.getLoanRequestedPayload,
-    { loanId },
-  );
+  const payload = await t.query(internal.notifications.getNotificationPayload, {
+    kind: "requested",
+    loanId,
+  });
   expect(payload).toEqual({
     eventId: `loan-requested:${loanId}`,
     ownerName: "Asha",
@@ -72,14 +80,17 @@ test("n8n receives a correctly signed payload", async () => {
   const fetchMock = vi.fn(async () => new Response(null, { status: 200 }));
   vi.stubGlobal("fetch", fetchMock);
 
-  await t.action(internal.notifications.notifyLoanRequested, { loanId });
+  await t.action(internal.notifications.sendLoanNotification, {
+    kind: "requested",
+    loanId,
+  });
 
   expect(fetchMock).toHaveBeenCalledTimes(1);
   const [url, init] = fetchMock.mock.calls[0] as unknown as [
     string,
     { headers: Record<string, string>; body: string },
   ];
-  expect(url).toBe(`${N8N_BASE_URL}${LOAN_REQUESTED_PATH}`);
+  expect(url).toBe(`${N8N_BASE_URL}${NOTIFICATION_PATHS.requested}`);
   const { payload } = JSON.parse(init.body) as { payload: string };
   expect(JSON.parse(payload)).toMatchObject({ toolName: "Drill" });
   expect(
@@ -98,7 +109,10 @@ test("a failed call is tried again later", async () => {
     "fetch",
     vi.fn(async () => new Response(null, { status: 502 })),
   );
-  await t.action(internal.notifications.notifyLoanRequested, { loanId });
+  await t.action(internal.notifications.sendLoanNotification, {
+    kind: "requested",
+    loanId,
+  });
 
   const retries = await t.run(async (ctx) =>
     (await ctx.db.system.query("_scheduled_functions").take(10)).filter(
@@ -120,7 +134,10 @@ test("a network error is retried too", async () => {
     }),
   );
   await expect(
-    t.action(internal.notifications.notifyLoanRequested, { loanId }),
+    t.action(internal.notifications.sendLoanNotification, {
+      kind: "requested",
+      loanId,
+    }),
   ).resolves.toBeNull();
 });
 
@@ -131,9 +148,69 @@ test("after the last retry it gives up with an error", async () => {
     vi.fn(async () => new Response(null, { status: 401 })),
   );
   await expect(
-    t.action(internal.notifications.notifyLoanRequested, {
+    t.action(internal.notifications.sendLoanNotification, {
+      kind: "requested",
       loanId,
       attempt: RETRY_DELAYS_MS.length + 1,
     }),
   ).rejects.toThrow("Gave up");
+});
+
+test("approving or declining schedules an email to the borrower", async () => {
+  for (const action of [api.loans.approveLoan, api.loans.declineLoan]) {
+    const { t, owner, loanId } = await createRequest();
+    await owner.session.mutation(action, { loanId });
+    expect(await scheduledJobs(t)).toEqual(["requested", "decided"]);
+  }
+});
+
+test("marking a loan returned sends no email", async () => {
+  const { t, owner, loanId } = await createRequest();
+  await owner.session.mutation(api.loans.approveLoan, { loanId });
+  await owner.session.mutation(api.loans.markLoanReturned, { loanId });
+  expect(await scheduledJobs(t)).toHaveLength(2);
+});
+
+test("the decision payload has only what the borrower's email needs", async () => {
+  const { t, owner, loanId } = await createRequest();
+  await owner.session.mutation(api.loans.declineLoan, { loanId });
+  const payload = await t.query(internal.notifications.getNotificationPayload, {
+    kind: "decided",
+    loanId,
+  });
+  expect(payload).toEqual({
+    eventId: `loan-decided:${loanId}`,
+    decision: "declined",
+    borrowerName: "Ben",
+    borrowerEmail: "ben@example.com",
+    ownerName: "Asha",
+    toolName: "Drill",
+    startDate: tomorrow,
+    endDate: tomorrow,
+  });
+});
+
+test("no decision email for a loan that is still pending", async () => {
+  const { t, loanId } = await createRequest();
+  const payload = await t.query(internal.notifications.getNotificationPayload, {
+    kind: "decided",
+    loanId,
+  });
+  expect(payload).toBeNull();
+});
+
+test("the decision goes to n8n's loan-decided webhook", async () => {
+  const { t, owner, loanId } = await createRequest();
+  await owner.session.mutation(api.loans.approveLoan, { loanId });
+  const fetchMock = vi.fn(async () => new Response(null, { status: 200 }));
+  vi.stubGlobal("fetch", fetchMock);
+
+  await t.action(internal.notifications.sendLoanNotification, {
+    kind: "decided",
+    loanId,
+  });
+  expect(fetchMock).toHaveBeenCalledWith(
+    `${N8N_BASE_URL}${NOTIFICATION_PATHS.decided}`,
+    expect.anything(),
+  );
 });

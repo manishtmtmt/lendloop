@@ -6,6 +6,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 
 const WORKFLOWS = {
   lendloopLoanReq1: "loan-request-notification",
+  lendloopDecided1: "loan-decision-notification",
   lendloopOverdue1: "overdue-reminder",
   lendloopErrorWf1: "error-alert",
 };
