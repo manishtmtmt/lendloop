@@ -1,11 +1,7 @@
 {
+  "active": false,
   "id": "lendloopOverdue1",
   "name": "LendLoop: daily overdue reminder",
-  "active": false,
-  "settings": {
-    "executionOrder": "v1",
-    "timezone": "Asia/Kolkata"
-  },
   "nodes": [
     {
       "id": "9d1e2b44-7a10-4c1e-8f3a-2b6c0e9a0001",
@@ -91,7 +87,10 @@
         "rawContentType": "application/json",
         "body": "={{ $json.body }}",
         "options": {}
-      }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
     },
     {
       "id": "9d1e2b44-7a10-4c1e-8f3a-2b6c0e9a0005",
@@ -125,7 +124,10 @@
         "options": {
           "appendAttribution": false
         }
-      }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
     },
     {
       "id": "9d1e2b44-7a10-4c1e-8f3a-2b6c0e9a0007",
@@ -186,7 +188,10 @@
         "rawContentType": "application/json",
         "body": "={{ $json.body }}",
         "options": {}
-      }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
     }
   ],
   "connections": {
@@ -289,6 +294,11 @@
         ]
       ]
     }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Kolkata",
+    "errorWorkflow": "lendloopErrorWf1"
   },
   "pinData": {}
 }

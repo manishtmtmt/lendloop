@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { api, internal } from "./_generated/api";
 import { isValidSignature } from "./lib/hmac";
+import { RETRY_DELAYS_MS } from "./lib/retry";
 import { toDateString } from "./lib/loanDates";
 import { SIGNATURE_HEADER, TIMESTAMP_HEADER } from "./lib/signedRequests";
 import { LOAN_REQUESTED_PATH } from "./notifications";
@@ -91,13 +92,48 @@ test("n8n receives a correctly signed payload", async () => {
   ).toBe(true);
 });
 
-test("a refusal from n8n is reported as an error", async () => {
+test("a failed call is tried again later", async () => {
+  const { t, loanId } = await createRequest();
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () => new Response(null, { status: 502 })),
+  );
+  await t.action(internal.notifications.notifyLoanRequested, { loanId });
+
+  const retries = await t.run(async (ctx) =>
+    (await ctx.db.system.query("_scheduled_functions").take(10)).filter(
+      (job) => job.args[0]?.attempt === 2,
+    ),
+  );
+  expect(retries).toHaveLength(1);
+  expect(retries[0].scheduledTime).toBeGreaterThanOrEqual(
+    Date.now() + RETRY_DELAYS_MS[0],
+  );
+});
+
+test("a network error is retried too", async () => {
+  const { t, loanId } = await createRequest();
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () => {
+      throw new Error("connection refused");
+    }),
+  );
+  await expect(
+    t.action(internal.notifications.notifyLoanRequested, { loanId }),
+  ).resolves.toBeNull();
+});
+
+test("after the last retry it gives up with an error", async () => {
   const { t, loanId } = await createRequest();
   vi.stubGlobal(
     "fetch",
     vi.fn(async () => new Response(null, { status: 401 })),
   );
   await expect(
-    t.action(internal.notifications.notifyLoanRequested, { loanId }),
-  ).rejects.toThrow("n8n answered 401");
+    t.action(internal.notifications.notifyLoanRequested, {
+      loanId,
+      attempt: RETRY_DELAYS_MS.length + 1,
+    }),
+  ).rejects.toThrow("Gave up");
 });

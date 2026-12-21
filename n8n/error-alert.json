@@ -1,0 +1,58 @@
+{
+  "active": false,
+  "id": "lendloopErrorWf1",
+  "name": "LendLoop: error alert",
+  "nodes": [
+    {
+      "id": "3b7c1d20-5e4f-4a8b-9c6d-0e1f2a3b0001",
+      "name": "A LendLoop workflow failed",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [0, 0],
+      "parameters": {}
+    },
+    {
+      "id": "3b7c1d20-5e4f-4a8b-9c6d-0e1f2a3b0002",
+      "name": "Email the admin",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [220, 0],
+      "credentials": {
+        "smtp": {
+          "id": "lendloopGmailSm1",
+          "name": "Gmail SMTP"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "parameters": {
+        "fromEmail": "LendLoop <lendloop@example.com>",
+        "toEmail": "={{ $env.LENDLOOP_ALERT_EMAIL }}",
+        "subject": "=LendLoop workflow failed: {{ $json.workflow.name }}",
+        "emailFormat": "text",
+        "text": "=The workflow \"{{ $json.workflow.name }}\" failed after its retries.\n\nFailed step: {{ $json.execution.lastNodeExecuted }}\nError: {{ $json.execution.error.message }}\nWhen: {{ $now.toISO() }}\n\nOpen the run in n8n: {{ $json.execution.url }}",
+        "options": {
+          "appendAttribution": false
+        }
+      }
+    }
+  ],
+  "connections": {
+    "A LendLoop workflow failed": {
+      "main": [
+        [
+          {
+            "node": "Email the admin",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}

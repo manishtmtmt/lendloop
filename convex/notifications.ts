@@ -1,6 +1,7 @@
 import { v } from "convex/values";
 import { internal } from "./_generated/api";
 import { env, internalAction, internalQuery } from "./_generated/server";
+import { nextRetryDelay } from "./lib/retry";
 import { postSignedPayload } from "./lib/signedRequests";
 
 // n8n's webhook for workflow 1, below N8N_BASE_URL.
@@ -36,9 +37,10 @@ export const getLoanRequestedPayload = internalQuery({
 });
 
 // Tells n8n about a new request, so that it can email the tool's owner.
+// A failed call is tried again later, up to RETRY_DELAYS_MS.length times.
 export const notifyLoanRequested = internalAction({
-  args: { loanId: v.id("loans") },
-  handler: async (ctx, { loanId }) => {
+  args: { loanId: v.id("loans"), attempt: v.optional(v.number()) },
+  handler: async (ctx, { loanId, attempt = 1 }) => {
     const payload = await ctx.runQuery(
       internal.notifications.getLoanRequestedPayload,
       { loanId },
@@ -47,16 +49,40 @@ export const notifyLoanRequested = internalAction({
       // The loan or tool was deleted before this ran: nothing to tell.
       return null;
     }
+
+    const failure = await sendToN8n(payload);
+    if (failure === null) {
+      return null;
+    }
+    const delay = nextRetryDelay(attempt);
+    if (delay === null) {
+      // Thrown so that the final failure shows as an error in the Convex logs.
+      throw new Error(
+        `Gave up on ${payload.eventId} after ${attempt} tries: ${failure}`,
+      );
+    }
+    console.warn(`Try ${attempt} for ${payload.eventId} failed: ${failure}`);
+    await ctx.scheduler.runAfter(
+      delay,
+      internal.notifications.notifyLoanRequested,
+      { loanId, attempt: attempt + 1 },
+    );
+    return null;
+  },
+});
+
+// Sends the signed payload. Returns why it failed, or null if n8n accepted
+// it. A network error counts as a failure too, so it is retried.
+async function sendToN8n(payload: { eventId: string }): Promise<string | null> {
+  try {
     const response = await postSignedPayload(
       `${env.N8N_BASE_URL}${LOAN_REQUESTED_PATH}`,
       env.N8N_SHARED_SECRET,
       payload,
       Date.now(),
     );
-    if (!response.ok) {
-      // Thrown so the failure shows in the Convex logs. Step 18 adds retries.
-      throw new Error(`n8n answered ${response.status} for ${payload.eventId}`);
-    }
-    return null;
-  },
-});
+    return response.ok ? null : `n8n answered ${response.status}`;
+  } catch (cause) {
+    return cause instanceof Error ? cause.message : "network error";
+  }
+}

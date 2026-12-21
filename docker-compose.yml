@@ -16,12 +16,16 @@ services:
       # Encrypts the credentials n8n stores. Keep it, or saved credentials
       # can no longer be read.
       N8N_ENCRYPTION_KEY: ${N8N_ENCRYPTION_KEY:?Set N8N_ENCRYPTION_KEY in .env}
-      # Workflows read only these two values, through $env, so the exported
+      # Workflows read these values through $env, so the exported
       # workflow JSON names them but never contains them.
       LENDLOOP_SHARED_SECRET: ${LENDLOOP_SHARED_SECRET:?Set LENDLOOP_SHARED_SECRET in .env}
       LENDLOOP_CONVEX_SITE_URL: ${LENDLOOP_CONVEX_SITE_URL:?Set LENDLOOP_CONVEX_SITE_URL in .env}
+      # Where the error workflow sends its alerts.
+      LENDLOOP_ALERT_EMAIL: ${LENDLOOP_ALERT_EMAIL:?Set LENDLOOP_ALERT_EMAIL in .env}
       N8N_BLOCK_ENV_ACCESS_IN_NODE: "false"
       N8N_DIAGNOSTICS_ENABLED: "false"
+      # Lets alert emails link to the failed run.
+      N8N_EDITOR_BASE_URL: http://localhost:5678
     volumes:
       - n8n-data:/home/node/.n8n
 

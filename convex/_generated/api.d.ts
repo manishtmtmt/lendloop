@@ -15,6 +15,7 @@ import type * as lib_loanDates from "../lib/loanDates.js";
 import type * as lib_loanQueries from "../lib/loanQueries.js";
 import type * as lib_loanStatus from "../lib/loanStatus.js";
 import type * as lib_processedEvents from "../lib/processedEvents.js";
+import type * as lib_retry from "../lib/retry.js";
 import type * as lib_signedRequests from "../lib/signedRequests.js";
 import type * as lib_toolDetails from "../lib/toolDetails.js";
 import type * as loans from "../loans.js";
@@ -39,6 +40,7 @@ declare const fullApi: ApiFromModules<{
   "lib/loanQueries": typeof lib_loanQueries;
   "lib/loanStatus": typeof lib_loanStatus;
   "lib/processedEvents": typeof lib_processedEvents;
+  "lib/retry": typeof lib_retry;
   "lib/signedRequests": typeof lib_signedRequests;
   "lib/toolDetails": typeof lib_toolDetails;
   loans: typeof loans;

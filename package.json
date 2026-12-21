@@ -9,6 +9,8 @@
     "lint": "eslint",
     "format": "prettier --write .",
     "n8n:connect": "node scripts/n8n-connect.mjs",
+    "n8n:export": "node scripts/n8n-export.mjs",
+    "check:n8n": "node scripts/check-n8n-exports.mjs",
     "format:check": "prettier --check .",
     "test": "vitest run"
   },

@@ -53,7 +53,7 @@ Status: [x] done, [ ] to do
       overdue loans from a Convex HTTP endpoint, reminds the borrowers, and writes
       the status back.
       Check: running it twice does not repeat the write-back or the reminder.
-- [ ] **Step 18: Retries and error workflow.** Failed calls are retried, and
+- [x] **Step 18: Retries and error workflow.** Failed calls are retried, and
       a separate n8n error workflow reports runs that still fail. Export all
       workflows to `n8n/`.
       Check: a forced failure reaches the error workflow, and the exported JSON
