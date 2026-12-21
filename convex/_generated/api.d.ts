@@ -21,6 +21,7 @@ import type * as loans from "../loans.js";
 import type * as n8n from "../n8n.js";
 import type * as n8nConnection from "../n8nConnection.js";
 import type * as notifications from "../notifications.js";
+import type * as reminders from "../reminders.js";
 import type * as tools from "../tools.js";
 import type * as users from "../users.js";
 
@@ -44,6 +45,7 @@ declare const fullApi: ApiFromModules<{
   n8n: typeof n8n;
   n8nConnection: typeof n8nConnection;
   notifications: typeof notifications;
+  reminders: typeof reminders;
   tools: typeof tools;
   users: typeof users;
 }>;

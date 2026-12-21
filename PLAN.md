@@ -49,7 +49,7 @@ Status: [x] done, [ ] to do
 - [x] **Step 16: Workflow 1, request notification.** A new loan request makes
       Convex call an n8n webhook with a signed payload, and n8n notifies the owner.
       Check: a real request sends one notification, and a bad signature is refused.
-- [ ] **Step 17: Workflow 2, daily overdue reminder.** Once a day n8n reads
+- [x] **Step 17: Workflow 2, daily overdue reminder.** Once a day n8n reads
       overdue loans from a Convex HTTP endpoint, reminds the borrowers, and writes
       the status back.
       Check: running it twice does not repeat the write-back or the reminder.
